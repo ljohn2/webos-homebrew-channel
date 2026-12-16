@@ -1,18 +1,21 @@
-import 'core-js/stable';
+import 'core-js/es/array/find';
+import 'core-js/es/array/includes';
+import 'core-js/es/object/entries';
+import 'core-js/es/object/from-entries';
+import 'core-js/es/promise';
+import 'core-js/es/promise/finally';
+import 'core-js/es/string/includes';
 import 'regenerator-runtime/runtime';
 
 import fs from 'fs';
-import { createHash } from 'crypto';
 import path from 'path';
 import child_process from 'child_process';
 
 // @ts-expect-error
 import { Promise } from 'bluebird'; // eslint-disable-line @typescript-eslint/no-redeclare
-import progress from 'progress-stream';
 import Service, { Message } from 'webos-service';
 
 import { asyncStat, asyncExecFile, asyncPipeline, asyncUnlink, asyncWriteFile, asyncReadFile, asyncChmod, asyncMkdir } from './adapter';
-import { fetchWrapper } from './fetch-wrapper';
 
 import rootAppInfo from '../appinfo.json';
 import serviceInfo from './services.json';
@@ -126,12 +129,27 @@ async function copyScript(sourcePath: string, targetPath: string): Promise<void>
   await asyncChmod(targetPath, 0o755);
 }
 
+function getCrypto(): typeof import('crypto') {
+  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  return require('crypto') as typeof import('crypto');
+}
+
+function getFetchWrapper(): typeof import('./fetch-wrapper').fetchWrapper {
+  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  return (require('./fetch-wrapper') as typeof import('./fetch-wrapper')).fetchWrapper;
+}
+
+function getProgress(): typeof import('progress-stream') {
+  // eslint-disable-next-line global-require, @typescript-eslint/no-var-requires
+  return require('progress-stream') as typeof import('progress-stream');
+}
+
 /**
  * Generates local file checksum.
  */
 async function hashFile(filePath: string, algorithm: string): Promise<string> {
   const download = fs.createReadStream(filePath);
-  const hash = createHash(algorithm, { encoding: 'hex' });
+  const hash = getCrypto().createHash(algorithm, { encoding: 'hex' });
   await asyncPipeline(download, hash);
   hash.end();
   const ret: unknown = hash.read();
@@ -149,7 +167,7 @@ async function hashFile(filePath: string, algorithm: string): Promise<string> {
  * Input should be UTF-8.
  */
 function hashString(data: string, algorithm: string): string {
-  return createHash(algorithm).update(data, 'utf-8').digest('hex');
+  return getCrypto().createHash(algorithm).update(data, 'utf-8').digest('hex');
 }
 
 /**
@@ -453,6 +471,8 @@ function runService(): void {
 
       // Download
       message.respond({ statusText: 'Downloading…' });
+      const fetchWrapper = getFetchWrapper();
+      const progress = getProgress();
       const res = await fetchWrapper(payload.ipkUrl);
       if (!res.ok) {
         throw new Error(res.statusText);

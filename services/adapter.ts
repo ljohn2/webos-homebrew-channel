@@ -1,7 +1,6 @@
 import './buffer-shim';
 
 import fs from 'fs';
-import fetch from 'node-fetch';
 import pipeline from 'stream.pipeline-shim';
 import { execFile, ExecFileOptions, ExecFileOptionsWithStringEncoding } from 'child_process';
 import * as Bluebird from 'bluebird';
@@ -14,10 +13,6 @@ if (typeof String.prototype.normalize !== 'function') {
     return String(this);
   };
 }
-
-// Monkey-patch fetch Promise with Bluebird's.
-// @ts-expect-error
-fetch.Promise = Bluebird.Promise;
 
 // Sadly these need to be manually typed according to
 // https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node

@@ -8,12 +8,19 @@
  * Copyright 2024 throwaway96.
  */
 
+import 'core-js/stable';
+
 import http from 'http';
 import https from 'https';
 
+import * as Bluebird from 'bluebird';
 import { loadCertDir } from '@throwaway96/node-load-cert-dir';
 
 import fetch from 'node-fetch';
+
+// Monkey-patch fetch Promise with Bluebird's.
+// @ts-expect-error
+fetch.Promise = Bluebird.Promise;
 
 function createAgent(): https.Agent {
   const certsDir = __dirname + '/certs';
